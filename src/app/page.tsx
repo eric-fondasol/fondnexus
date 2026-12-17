@@ -1,69 +1,100 @@
-import Image from "next/image";
+import { Suspense } from "react";
+import Link from "next/link";
+import { ArrowRightIcon, FileTextIcon, PlusIcon } from "lucide-react";
+import { db } from "@/lib/db";
+import { requireUser } from "@/lib/session";
+import { getMission } from "@/lib/missions";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
+import { createReport } from "./documents/actions";
 
-export default function Home() {
+const dateFormat = new Intl.DateTimeFormat("fr-FR", { dateStyle: "medium", timeStyle: "short" });
+
+export default function HomePage() {
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
+    <div className="mx-auto w-full max-w-[1320px] px-4 pt-6 pb-16 sm:px-6 sm:pt-8 lg:px-8 lg:pt-10">
+      <div className="flex flex-wrap items-end justify-between gap-6">
+        <div>
+          <div className="eyebrow mb-2">NF P 94-500 · Missions G1 à G5</div>
+          <h1 className="font-heading text-[clamp(2.2rem,1.5rem+3vw,4rem)] leading-[0.95] font-extrabold tracking-[-0.045em]">
+            Mes <span className="text-brand">rapports</span>
           </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
+          <p className="mt-3 max-w-[60ch] text-[15px] text-muted-foreground">
+            Choisissez la mission, retenez les normes, puis rédigez chaque section vous-même ou avec l&apos;IA. Le
+            rapport se construit sous vos yeux.
           </p>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
+        <form action={createReport}>
+          <Button type="submit" variant="brand" size="lg" className="h-11 rounded-full px-5 text-[15px]">
+            <PlusIcon className="size-5" strokeWidth={2.5} />
+            Nouveau rapport
+          </Button>
+        </form>
+      </div>
+      <Suspense fallback={<div className="bone mt-8 h-48 rounded-2xl" />}>
+        <DocumentList />
+      </Suspense>
     </div>
+  );
+}
+
+async function DocumentList() {
+  const user = await requireUser();
+  const documents = await db.document.findMany({
+    where: { ownerId: user.id },
+    orderBy: { updatedAt: "desc" },
+    select: { id: true, title: true, missionType: true, updatedAt: true },
+  });
+
+  if (documents.length === 0) {
+    return (
+      <Empty className="mt-8 rounded-2xl border border-dashed bg-card">
+        <EmptyHeader>
+          <EmptyMedia variant="icon">
+            <FileTextIcon />
+          </EmptyMedia>
+          <EmptyTitle>Aucun rapport pour l&apos;instant</EmptyTitle>
+          <EmptyDescription>
+            Créez votre premier rapport avec « Nouveau rapport » : mission G2 AVP par défaut, modifiable ensuite.
+          </EmptyDescription>
+        </EmptyHeader>
+      </Empty>
+    );
+  }
+
+  return (
+    <Card className="mt-8 gap-0 rounded-2xl py-0">
+      <CardHeader className="flex items-center justify-between border-b py-4">
+        <CardTitle className="font-heading text-base font-bold">Derniers rapports</CardTitle>
+        <span className="eyebrow">{documents.length} rapport(s)</span>
+      </CardHeader>
+      <CardContent className="px-0">
+        <ul className="divide-y divide-border">
+          {documents.map((doc) => {
+            const mission = getMission(doc.missionType);
+            return (
+              <li key={doc.id}>
+                <Link
+                  href={`/documents/${doc.id}`}
+                  className="group flex min-h-16 items-center gap-4 px-4 py-3 transition-colors hover:bg-muted/60 sm:px-5"
+                >
+                  <Badge className="w-20 shrink-0 justify-center bg-brand-soft font-mono text-brand-ink">{mission.label}</Badge>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate font-semibold">{doc.title}</span>
+                    <span className="block truncate text-[13px] text-muted-foreground">{mission.name}</span>
+                  </span>
+                  <span className="hidden text-[13px] text-muted-foreground tabular sm:inline">
+                    {dateFormat.format(doc.updatedAt)}
+                  </span>
+                  <ArrowRightIcon className="size-5 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-1" />
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      </CardContent>
+    </Card>
   );
 }

@@ -1,0 +1,17 @@
+# Base PostgreSQL locale pour le développement.
+# Image pgvector : l'extension servira au module « base de connaissances ».
+services:
+  db:
+    image: pgvector/pgvector:pg17
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: fondnexus
+      POSTGRES_PASSWORD: fondnexus
+      POSTGRES_DB: fondnexus
+    ports:
+      - "5433:5432"
+    volumes:
+      - fondnexus-db:/var/lib/postgresql/data
+
+volumes:
+  fondnexus-db:

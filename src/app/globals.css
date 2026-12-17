@@ -1,26 +1,157 @@
 @import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@plugin "@tailwindcss/typography";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+/* FONDGENIUS — même thème Tailwind + shadcn/ui que Fondacheck / Pilotage Compétences (charte Fondasol : gris clair, anthracite, oranges Fondasol et Groupe). */
+
+@custom-variant dark (&:is(.dark *));
 
 @theme inline {
+  --font-sans: "Roboto Variable", Roboto, ui-sans-serif, system-ui, sans-serif;
+  --font-heading: "Montserrat Variable", Montserrat, "Roboto Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, Menlo, monospace;
+
+  --breakpoint-3xl: 120rem; /* 1920 px */
+
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  /* Couleurs métier */
+  --color-brand: var(--brand);
+  --color-brand-ink: var(--brand-ink);
+  --color-brand-fill: var(--brand-fill);
+  --color-brand-fill-hover: var(--brand-fill-hover);
+  --color-brand-soft: var(--brand-soft);
+  --color-ink: var(--ink);
+  --color-paper: var(--paper);
+  --color-l0: var(--l0);
+  --color-l0-bg: var(--l0-bg);
+  --color-l1: var(--l1);
+  --color-l1-bg: var(--l1-bg);
+  --color-l2: var(--l2);
+  --color-l2-bg: var(--l2-bg);
+  --color-l3: var(--l3);
+  --color-l3-bg: var(--l3-bg);
+  --color-ne: var(--ne);
+  --color-ne-bg: var(--ne-bg);
+
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+:root {
+  --paper: #f4f4f4;
+  --ink: #393939;
+  --brand: #eb5d13;
+  --brand-fill: #f49d00;       /* orange Groupe : boutons et pastilles remplis (texte anthracite) */
+  --brand-fill-hover: #ff8000;
+  --brand-ink: #b8460b;
+  --brand-soft: #fef1db;
+
+  --background: var(--paper);
+  --foreground: var(--ink);
+  --card: #ffffff;
+  --card-foreground: var(--ink);
+  --popover: #ffffff;
+  --popover-foreground: var(--ink);
+  --primary: var(--ink);
+  --primary-foreground: #ffffff;
+  --secondary: #ebebeb;
+  --secondary-foreground: var(--ink);
+  --muted: #efefef;
+  --muted-foreground: #707070;
+  --accent: #efefef;
+  --accent-foreground: var(--ink);
+  --destructive: #c4321f;
+  --border: #e0e0e0;
+  --input: #cfcfcf;
+  --ring: var(--brand);
+  --radius: 0.75rem;
+
+  /* Niveaux (utilisés aussi par le modèle de données, en var(--l0) …) */
+  --l0: #cf3b2b; --l0-bg: #fbe8e4;
+  --l1: #8f6c00; --l1-bg: #f7efcf;
+  --l2: #11825a; --l2-bg: #e0f3ea;
+  --l3: #2a5fd6; --l3-bg: #e4ecfc;
+  --ne: #646b76; --ne-bg: #eceef1;
+  --hi: var(--l3); --hi-bg: var(--l3-bg);
+}
+
+@layer base {
+  * { @apply border-border outline-ring/50; }
+  html { @apply font-sans antialiased; -webkit-text-size-adjust: 100%; }
+  body { @apply bg-background text-foreground min-h-dvh; font-feature-settings: "cv11", "ss01"; }
+  ::selection { background: var(--brand); color: var(--ink); }
+  /* Main sur tout ce qui se clique (Tailwind 4 ne le met plus sur les boutons) ; flèche sur ce qui est désactivé */
+  button, a[href], [role="button"], [role="tab"], [role="option"], [role="menuitem"], [role="checkbox"], [role="radio"], [role="switch"],
+  summary, label[for], select, input[type="checkbox"], input[type="radio"], input[type="file"], input[type="date"]::-webkit-calendar-picker-indicator,
+  [data-sonner-toast] button { cursor: pointer; }
+  button:disabled, [aria-disabled="true"], [data-disabled], select:disabled, input:disabled { cursor: not-allowed; }
+  h1, h2, h3 { @apply font-heading; text-wrap: balance; }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@layer utilities {
+  .eyebrow { @apply font-mono text-[11px] font-medium tracking-[0.08em] text-muted-foreground uppercase; }
+  .tabular { font-variant-numeric: tabular-nums; }
+  .no-scrollbar { scrollbar-width: none; }
+  .no-scrollbar::-webkit-scrollbar { display: none; }
+}
+
+/* ----- Chargement : silhouette à reflet orange ----- */
+.bone {
+  position: relative; overflow: hidden; background: #ebebeb;
+}
+.bone::after {
+  content: ""; position: absolute; inset: 0; transform: translateX(-100%);
+  background: linear-gradient(100deg, transparent 15%, rgba(235,93,19,.10) 38%, rgba(255,255,255,.75) 50%, rgba(235,93,19,.10) 62%, transparent 85%);
+  animation: bone-sweep 1.6s cubic-bezier(.4,0,.2,1) infinite; animation-delay: calc(var(--i, 0) * 70ms);
+}
+@keyframes bone-sweep { to { transform: translateX(100%); } }
+.pageLoading { animation: page-in .35s ease-out both; }
+@keyframes page-in { from { opacity: 0; } }
+
+/* ----- Aperçu du rapport : rendu « page imprimée » aux couleurs Fondasol ----- */
+.report-page {
+  --tw-prose-body: var(--ink);
+  --tw-prose-headings: var(--ink);
+  --tw-prose-bold: var(--ink);
+  --tw-prose-bullets: var(--brand);
+  --tw-prose-counters: var(--brand-ink);
+  --tw-prose-hr: var(--border);
+  --tw-prose-links: var(--brand-ink);
+}
+.report-page h1 { font-family: var(--font-heading); font-weight: 800; letter-spacing: -0.02em; }
+.report-page h2 { font-family: var(--font-heading); font-weight: 700; border-bottom: 2px solid var(--brand); padding-bottom: .25em; }
+.report-page h3 { font-family: var(--font-heading); font-weight: 600; }
+
+@media print {
+  @page { margin: 12mm; }
+  * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+  html, body { background: #fff !important; }
+  [data-slot="card"] { box-shadow: none !important; break-inside: avoid; }
 }

@@ -1,36 +1,65 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# fondnexus
 
-## Getting Started
+Outil interne de rédaction de documents professionnels assistée par IA.
+L'IA interroge d'abord l'utilisateur (entretien guidé), puis rédige le document à partir
+de ses réponses, sans inventer d'informations : ce qui manque est signalé par `[À COMPLÉTER : …]`.
 
-First, run the development server:
+## Stack
+
+- Next.js 16 (App Router, Cache Components), TypeScript, Tailwind CSS
+- PostgreSQL (image pgvector) + Prisma 7
+- Auth.js v5, connexion Microsoft Entra ID
+- Claude via Microsoft Foundry (`@anthropic-ai/foundry-sdk`), ou l'API Claude directe en développement
+
+## Démarrage en local
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+docker compose up -d                 # PostgreSQL sur le port 5433
+cp .env.example .env.local           # puis remplir les valeurs
+echo 'DATABASE_URL="postgresql://fondnexus:fondnexus@localhost:5433/fondnexus?schema=public"' > .env   # pour la CLI Prisma
+npx prisma migrate dev               # crée les tables
+npm run dev                          # http://localhost:4200
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+### Microsoft Entra ID
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Créer une inscription d'application dans le tenant du groupe :
+- URI de redirection (Web), connexion et retour de déconnexion :
+  - `http://localhost:4200/api/auth/callback/microsoft-entra-id` et `http://localhost:4200/deconnecte`
+  - `https://fondgenius.fondasol.fr/api/auth/callback/microsoft-entra-id` et `https://fondgenius.fondasol.fr/deconnecte`
+- `AUTH_URL` : `http://localhost:4200` en local, `https://fondgenius.fondasol.fr` en production ;
+- renseigner `AUTH_MICROSOFT_ENTRA_ID_ID`, `AUTH_MICROSOFT_ENTRA_ID_SECRET` et
+  `AUTH_MICROSOFT_ENTRA_ID_ISSUER` (avec l'ID du tenant, pour n'accepter que les comptes du groupe) ;
+- `AUTH_SECRET` : `npx auth secret`.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+### Modèle d'IA (Microsoft Foundry)
 
-## Learn More
+1. Dans Microsoft Foundry, déployer le modèle Claude voulu (par défaut `claude-opus-5-5`) et,
+   pour le mécanisme de secours, `claude-opus-5`.
+2. Renseigner `ANTHROPIC_FOUNDRY_RESOURCE` (nom de la ressource).
+3. Authentification : soit `ANTHROPIC_FOUNDRY_API_KEY`, soit rien et Entra ID est utilisé
+   (`az login` en local, identité managée en production, avec un rôle d'accès à la ressource).
 
-To learn more about Next.js, take a look at the following resources:
+Pour développer sans Foundry : `AI_PROVIDER="anthropic"` et une clé API Claude
+(ou `ant auth login`).
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Organisation du code
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+| Chemin | Rôle |
+|---|---|
+| `src/lib/ai/client.ts` | Seul point d'accès au modèle (Foundry ou Anthropic), secours en cas de refus, messages d'erreur |
+| `src/lib/ai/interview.ts` | Génération des questions de l'entretien (sortie structurée) |
+| `src/lib/ai/drafting.ts` | Rédaction du document en streaming |
+| `src/lib/document-types.ts` | Types de document proposés et contenu attendu pour chacun |
+| `src/app/documents/actions.ts` | Actions serveur : création, réponses, tours de questions, sauvegarde |
+| `src/app/api/documents/[id]/draft/route.ts` | Endpoint de rédaction en streaming |
+| `src/auth.ts`, `src/proxy.ts` | Connexion Entra ID et protection de toutes les pages |
+| `prisma/schema.prisma` | Modèle de données |
 
-## Deploy on Vercel
+## Feuille de route
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- [x] **Module 1 – Rédaction guidée** : type de document, entretien en plusieurs tours, rédaction en streaming, édition Markdown
+- [ ] **Module 2 – Éditeur et export** : éditeur riche, régénération d'une section, export Word (.docx) et PDF
+- [ ] **Module 3 – Évaluation** : notation (structure, cohérence, argumentation, conformité aux normes) et suggestions
+- [ ] **Module 4 – Base de connaissances** : import de documents internes (normes, modèles), recherche vectorielle (pgvector) utilisée pendant l'entretien et la rédaction

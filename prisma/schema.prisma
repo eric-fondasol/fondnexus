@@ -1,0 +1,68 @@
+// Schéma de données fondgenius.
+// Doc Prisma 7 : https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+/// Utilisateur connecté via Microsoft Entra ID (enregistré à la connexion).
+model User {
+  id        String     @id @default(cuid())
+  /// Identifiant Entra ID (claim `oid`), stable même si l'e-mail change.
+  entraOid  String     @unique
+  email     String     @unique
+  name      String?
+  createdAt DateTime   @default(now())
+  documents Document[]
+}
+
+/// Un rapport de mission géotechnique en cours de rédaction.
+model Document {
+  id          String    @id @default(cuid())
+  ownerId     String
+  owner       User      @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  title       String
+  /// Clé d'une mission de src/lib/missions.ts (ex. "G2-AVP").
+  missionType String    @default("G2-AVP")
+  /// Contexte du projet saisi par l'utilisateur (site, ouvrage, client…).
+  brief       String    @default("")
+  /// Normes retenues : NormRef[] (voir src/lib/norms.ts).
+  norms       Json      @default("[]")
+  sections    Section[]
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([ownerId, updatedAt])
+}
+
+enum SectionMode {
+  /// Rédigée par l'IA à partir des notes de l'utilisateur.
+  AI
+  /// Saisie directement par l'utilisateur.
+  MANUAL
+}
+
+/// Une section du rapport (structure issue du modèle de la mission).
+model Section {
+  id         String      @id @default(cuid())
+  documentId String
+  document   Document    @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  /// Clé de la section dans le modèle de mission.
+  key        String
+  title      String
+  position   Int
+  mode       SectionMode @default(AI)
+  /// Éléments fournis à l'IA (données, résultats, décisions…).
+  notes      String      @default("")
+  /// Texte de la section, en Markdown.
+  content    String      @default("")
+  updatedAt  DateTime    @updatedAt
+
+  @@unique([documentId, key])
+  @@index([documentId, position])
+}
