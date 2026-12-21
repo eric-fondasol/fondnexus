@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { requireUser } from "@/lib/session";
 import { parseNorms } from "@/lib/norms";
 import { Workspace } from "./workspace";
+import { toSectionState } from "./section-state";
 
 export default function DocumentPage({ params }: PageProps<"/documents/[id]">) {
   return (
@@ -30,7 +31,7 @@ async function DocumentView({ params }: { params: PageProps<"/documents/[id]">["
         brief: doc.brief,
         missionKey: doc.missionType,
         norms: parseNorms(doc.norms),
-        sections: doc.sections.map(({ id, key, title, mode, notes, content }) => ({ id, key, title, mode, notes, content })),
+        sections: doc.sections.map(toSectionState),
       }}
     />
   );

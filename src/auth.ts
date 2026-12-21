@@ -23,6 +23,14 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     }),
   ],
   session: { strategy: "jwt" },
+  // Nom de cookie propre à fondgenius : sur localhost, les cookies sont partagés entre les ports,
+  // et d'autres applications Auth.js du poste (refonte-solscore…) utilisent le nom par défaut
+  // avec un autre secret, ce qui effaçait la session à chaque passage de l'une à l'autre.
+  cookies: {
+    sessionToken: {
+      name: `${process.env.AUTH_URL?.startsWith("https:") ? "__Secure-" : ""}fondgenius.session-token`,
+    },
+  },
   pages: { signIn: "/login" },
   events: {
     // Enregistre (ou met à jour) l'utilisateur en base à chaque connexion,

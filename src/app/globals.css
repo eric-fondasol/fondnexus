@@ -104,6 +104,9 @@
   html { @apply font-sans antialiased; -webkit-text-size-adjust: 100%; }
   body { @apply bg-background text-foreground min-h-dvh; font-feature-settings: "cv11", "ss01"; }
   ::selection { background: var(--brand); color: var(--ink); }
+  /* Barres de défilement fines et discrètes (sans flèches), plus marquées au survol de la zone qui défile */
+  * { scrollbar-width: thin; scrollbar-color: rgb(57 57 57 / 0.22) transparent; }
+  *:hover { scrollbar-color: rgb(57 57 57 / 0.4) transparent; }
   /* Main sur tout ce qui se clique (Tailwind 4 ne le met plus sur les boutons) ; flèche sur ce qui est désactivé */
   button, a[href], [role="button"], [role="tab"], [role="option"], [role="menuitem"], [role="checkbox"], [role="radio"], [role="switch"],
   summary, label[for], select, input[type="checkbox"], input[type="radio"], input[type="file"], input[type="date"]::-webkit-calendar-picker-indicator,

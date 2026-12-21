@@ -5,8 +5,11 @@ import {
   ChevronsDownUpIcon,
   ChevronsUpDownIcon,
   CircleAlertIcon,
+  EyeIcon,
+  EyeOffIcon,
   LayoutListIcon,
   Loader2Icon,
+  MessagesSquareIcon,
   PenLineIcon,
   SparklesIcon,
   WandSparklesIcon,
@@ -24,6 +27,14 @@ import { Textarea } from "@/components/ui/textarea";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { cn } from "@/lib/utils";
 import type { SectionState } from "./workspace";
+import { outlineAnchor } from "./outline-panel";
+import { SectionChat } from "./section-chat";
+
+const MODE_LABEL: Record<SectionState["mode"], string> = {
+  AI: "Avec l'IA",
+  CHAT: "Discussion avec l'IA",
+  MANUAL: "Saisie libre",
+};
 import { COLLAPSE_ANIMATION, Chevron } from "./panel";
 
 /**
@@ -36,24 +47,42 @@ export function SectionsEditor({
   mission,
   generating,
   errors,
+  chatting,
+  chatErrors,
+  onSendChat,
+  onClearChat,
   onEdit,
   onGenerate,
   onGenerateEmpty,
   onInitStructure,
+  structureBusy,
 }: {
   sections: SectionState[];
   mission: Mission;
   generating: string | null;
   errors: Record<string, string>;
-  onEdit: (id: string, patch: Partial<Pick<SectionState, "mode" | "notes" | "content">>) => void;
+  /** Section dont la discussion attend une réponse de l'IA. */
+  chatting: string | null;
+  chatErrors: Record<string, string>;
+  onSendChat: (id: string, message: string) => Promise<boolean>;
+  onClearChat: (id: string) => void;
+  onEdit: (id: string, patch: Partial<Pick<SectionState, "mode" | "notes" | "content" | "visible">>) => void;
   onGenerate: (id: string) => void;
   onGenerateEmpty: () => void;
   /** Crée les sections de la mission (rapport sans structure). */
   onInitStructure: () => void;
+  structureBusy: boolean;
 }) {
-  const busy = generating !== null;
-  const emptyAiCount = sections.filter((s) => s.mode === "AI" && !s.content.trim()).length;
-  const filledCount = sections.filter((s) => s.content.trim()).length;
+  // L'IA ne traite qu'une demande à la fois : rédaction ou réponse dans une discussion.
+  const busy = generating !== null || chatting !== null;
+  // Les sections masquées sortent du rapport : elles ne comptent ni dans l'avancement, ni dans la rédaction groupée.
+  const shown = sections.filter((s) => s.visible);
+  const hiddenCount = sections.length - shown.length;
+  const emptyAiCount = shown.filter((s) => s.mode !== "MANUAL" && !s.content.trim()).length;
+  const filledCount = shown.filter((s) => s.content.trim()).length;
+  /** Numéro de chaque section dans le rapport (null si masquée). */
+  const reportNumbers = new Map<string, number>();
+  shown.forEach((s, i) => reportNumbers.set(s.id, i + 1));
   const guidance = new Map(mission.sections.map((s) => [s.key, s.guidance]));
   /** Sections ouvertes : aucune au chargement, tout est replié (les nouvelles sections aussi). */
   const [opened, setOpened] = useState<ReadonlySet<string>>(() => new Set());
@@ -71,7 +100,8 @@ export function SectionsEditor({
       <div className="flex flex-wrap items-end justify-between gap-3 px-1">
         <div>
           <div className="eyebrow">
-            Étape 3 · {filledCount}/{sections.length} rédigée(s)
+            Étape 3 · {filledCount}/{shown.length} rédigée(s)
+            {hiddenCount > 0 && ` · ${hiddenCount} masquée(s)`}
           </div>
           <h3 className="mt-1 font-heading text-lg font-bold tracking-tight">Sections du rapport {mission.label}</h3>
         </div>
@@ -107,35 +137,69 @@ export function SectionsEditor({
               <LayoutListIcon />
             </EmptyMedia>
             <EmptyTitle>Ce rapport n&apos;a pas encore de sections</EmptyTitle>
-            <EmptyDescription>La structure dépend de la mission choisie à gauche.</EmptyDescription>
+            <EmptyDescription>La structure dépend du type de document ({mission.label}).</EmptyDescription>
           </EmptyHeader>
           <EmptyContent>
-            <Button type="button" variant="brand" onClick={onInitStructure}>
+            <Button type="button" variant="brand" onClick={onInitStructure} disabled={structureBusy}>
               Créer la structure {mission.label}
             </Button>
           </EmptyContent>
         </Empty>
       )}
 
-      {sections.map((s, i) => {
+      {sections.map((s) => {
         const isGenerating = generating === s.id;
         const filled = !!s.content.trim();
+        const number = reportNumbers.get(s.id);
         return (
-          <Collapsible key={s.id} open={opened.has(s.id)} onOpenChange={(open) => setOpen(s.id, open)}>
-            <Card className={cn("gap-0 rounded-2xl py-0", isGenerating && "ring-2 ring-brand")}>
-              <CollapsibleTrigger className="group/trigger flex w-full items-start gap-3 rounded-2xl px-5 py-4 text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
+          <Collapsible
+            key={s.id}
+            id={outlineAnchor(s.id)}
+            className="scroll-mt-5"
+            open={opened.has(s.id)}
+            onOpenChange={(open) => setOpen(s.id, open)}
+          >
+            <Card
+              className={cn(
+                "relative gap-0 rounded-2xl py-0",
+                isGenerating && "ring-2 ring-brand",
+                !s.visible && "border-dashed bg-card/60 shadow-none",
+              )}
+            >
+              {/* Afficher ou masquer la section dans le rapport (hors du déclencheur : pas de bouton dans un bouton) */}
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                onClick={() => onEdit(s.id, { visible: !s.visible })}
+                aria-pressed={!s.visible}
+                aria-label={s.visible ? `Masquer « ${s.title} » du rapport` : `Afficher « ${s.title} » dans le rapport`}
+                title={s.visible ? "Masquer cette section du rapport" : "Afficher cette section dans le rapport"}
+                className={cn(
+                  "absolute top-4 right-13 z-10 text-muted-foreground",
+                  !s.visible && "bg-secondary text-foreground",
+                )}
+              >
+                {s.visible ? <EyeIcon /> : <EyeOffIcon />}
+              </Button>
+              <CollapsibleTrigger
+                data-outline-trigger
+                className="group/trigger flex w-full items-start gap-3 rounded-2xl px-5 py-4 text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
                 <span
                   className={cn(
                     "grid size-7 shrink-0 place-items-center rounded-full bg-secondary font-mono text-xs font-bold tabular",
-                    filled && "bg-brand-fill text-ink",
+                    filled && s.visible && "bg-brand-fill text-ink",
                   )}
                 >
-                  {i + 1}
+                  {number ?? <EyeOffIcon className="size-3.5 text-muted-foreground" aria-label="Masquée" />}
                 </span>
-                <span className="min-w-0 flex-1 pt-1">
-                  <span className="block font-heading font-bold leading-tight">{s.title}</span>
+                <span className="min-w-0 flex-1 pt-1 pr-10">
+                  <span className={cn("block font-heading font-bold leading-tight", !s.visible && "text-muted-foreground")}>
+                    {s.title}
+                  </span>
                   {/* Replié : un résumé de l'état ; ouvert : la consigne de la section */}
                   <span className="mt-1 block text-xs text-muted-foreground group-data-panel-open/trigger:hidden">
+                    {!s.visible && "Masquée du rapport · "}
                     {isGenerating
                       ? "Rédaction en cours…"
                       : errors[s.id]
@@ -144,7 +208,7 @@ export function SectionsEditor({
                           ? "Rédigée"
                           : "À rédiger"}
                     {" · "}
-                    {s.mode === "AI" ? "Avec l'IA" : "Saisie libre"}
+                    {MODE_LABEL[s.mode]}
                   </span>
                   {guidance.get(s.key) && (
                     <span className="mt-1 hidden text-xs text-muted-foreground group-data-panel-open/trigger:block">
@@ -166,13 +230,17 @@ export function SectionsEditor({
                       onValueChange={(value: string[]) =>
                         value[0] && onEdit(s.id, { mode: value[0] as SectionState["mode"] })
                       }
-                      disabled={isGenerating}
+                      disabled={isGenerating || chatting === s.id}
                       aria-label="Mode de rédaction"
                       className="bg-background"
                     >
                       <ToggleGroupItem value="AI" className="data-pressed:bg-brand-soft data-pressed:text-brand-ink">
                         <SparklesIcon />
                         Avec l&apos;IA
+                      </ToggleGroupItem>
+                      <ToggleGroupItem value="CHAT" className="data-pressed:bg-brand-soft data-pressed:text-brand-ink">
+                        <MessagesSquareIcon />
+                        Discuter avec l&apos;IA
                       </ToggleGroupItem>
                       <ToggleGroupItem
                         value="MANUAL"
@@ -183,7 +251,39 @@ export function SectionsEditor({
                       </ToggleGroupItem>
                     </ToggleGroup>
                   </div>
-                  {s.mode === "AI" ? (
+                  {s.mode === "CHAT" ? (
+                    <>
+                      <SectionChat
+                        sectionTitle={s.title}
+                        messages={s.chat}
+                        waiting={chatting === s.id}
+                        busy={busy}
+                        error={chatErrors[s.id]}
+                        filled={filled}
+                        generating={isGenerating}
+                        onSend={(message) => onSendChat(s.id, message)}
+                        onClear={() => onClearChat(s.id)}
+                        onGenerate={() => onGenerate(s.id)}
+                      />
+                      {filled && !isGenerating && (
+                        <Collapsible>
+                          <CollapsibleTrigger className="group/trigger flex items-center gap-1 text-sm font-medium text-muted-foreground hover:text-foreground">
+                            <ChevronDownIcon className="size-4 transition-transform group-data-panel-open/trigger:rotate-180" />
+                            Retoucher le texte rédigé
+                          </CollapsibleTrigger>
+                          <CollapsibleContent>
+                            <Textarea
+                              value={s.content}
+                              onChange={(e) => onEdit(s.id, { content: e.target.value })}
+                              rows={10}
+                              aria-label={`Texte de la section ${s.title}`}
+                              className="mt-2 bg-background font-mono text-xs"
+                            />
+                          </CollapsibleContent>
+                        </Collapsible>
+                      )}
+                    </>
+                  ) : s.mode === "AI" ? (
                     <>
                       <div className="grid gap-1.5">
                         <Label htmlFor={`notes-${s.id}`}>Vos notes pour l&apos;IA</Label>

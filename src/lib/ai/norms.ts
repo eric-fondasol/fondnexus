@@ -1,7 +1,8 @@
 import "server-only";
 import { z } from "zod";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
-import { AI_MODEL, AIUserFacingError, getAIClient } from "@/lib/ai/client";
+import { AI_MODEL, AI_PROVIDER, AIUserFacingError, getAIClient } from "@/lib/ai/client";
+import { askCopilotAgentText } from "@/lib/ai/copilot-studio";
 import { ROLE } from "@/lib/ai/prompts";
 import type { Mission } from "@/lib/missions";
 import { NORM_CATALOG, normKey, type NormRef } from "@/lib/norms";
@@ -46,6 +47,30 @@ ${catalog}
 Quelles normes et quels textes faut-il citer dans le référentiel normatif de ce rapport ?
 Choisis dans le catalogue celles qui s'appliquent réellement à cette mission et à ce projet (pas toutes par principe). Dans "others", ajoute seulement les textes indispensables absents du catalogue, avec leur code exact ; laisse la liste vide si le catalogue suffit.`;
 
+  const suggestion = AI_PROVIDER === "copilotstudio" ? await askAgent(userContent) : await askClaude(userContent);
+
+  const byKey = new Map(NORM_CATALOG.map((n) => [normKey(n.code), n]));
+  const result: NormRef[] = [];
+  const seen = new Set<string>();
+
+  for (const pick of suggestion.fromCatalog) {
+    const entry = byKey.get(normKey(pick.code));
+    if (!entry || seen.has(normKey(entry.code))) continue; // code hors catalogue : ignoré
+    seen.add(normKey(entry.code));
+    result.push({ code: entry.code, title: entry.title, origin: "ia", reason: pick.reason });
+  }
+  for (const other of suggestion.others) {
+    const key = normKey(other.code);
+    if (!other.code.trim() || seen.has(key)) continue;
+    seen.add(key);
+    result.push({ code: other.code.trim(), title: other.title.trim(), origin: "ia", reason: `${other.reason} (hors catalogue : à vérifier)` });
+  }
+  return result;
+}
+
+type Suggestion = z.infer<typeof SuggestionSchema>;
+
+async function askClaude(userContent: string): Promise<Suggestion> {
   const message = await getAIClient().beta.messages.parse({
     model: AI_MODEL,
     max_tokens: 16000,
@@ -59,22 +84,22 @@ Choisis dans le catalogue celles qui s'appliquent réellement à cette mission e
   if (!message.parsed_output) {
     throw new AIUserFacingError(`Réponse du modèle inexploitable (stop_reason : ${message.stop_reason}).`);
   }
+  return message.parsed_output;
+}
 
-  const byKey = new Map(NORM_CATALOG.map((n) => [normKey(n.code), n]));
-  const result: NormRef[] = [];
-  const seen = new Set<string>();
+/** L'agent Copilot Studio n'a pas de sortie structurée : on lui demande du JSON et on le valide. */
+async function askAgent(userContent: string): Promise<Suggestion> {
+  const answer = await askCopilotAgentText(`${ROLE}
 
-  for (const pick of message.parsed_output.fromCatalog) {
-    const entry = byKey.get(normKey(pick.code));
-    if (!entry || seen.has(normKey(entry.code))) continue; // code hors catalogue : ignoré
-    seen.add(normKey(entry.code));
-    result.push({ code: entry.code, title: entry.title, origin: "ia", reason: pick.reason });
+${userContent}
+
+Réponds uniquement par un objet JSON, sans texte autour, de la forme :
+{"fromCatalog":[{"code":"…","reason":"…"}],"others":[{"code":"…","title":"…","reason":"…"}]}`);
+
+  const json = answer.slice(answer.indexOf("{"), answer.lastIndexOf("}") + 1);
+  try {
+    return SuggestionSchema.parse(JSON.parse(json));
+  } catch {
+    throw new AIUserFacingError("Réponse de l'agent inexploitable : JSON attendu.");
   }
-  for (const other of message.parsed_output.others) {
-    const key = normKey(other.code);
-    if (!other.code.trim() || seen.has(key)) continue;
-    seen.add(key);
-    result.push({ code: other.code.trim(), title: other.title.trim(), origin: "ia", reason: `${other.reason} (hors catalogue : à vérifier)` });
-  }
-  return result;
 }

@@ -8,12 +8,16 @@ import { DefaultAzureCredential, getBearerTokenProvider } from "@azure/identity"
  *
  * AI_PROVIDER="foundry"  : Claude via Microsoft Foundry (cible du groupe, région UE).
  * AI_PROVIDER="anthropic": API Claude directe (pratique en développement).
+ * AI_PROVIDER="copilotstudio": agent Copilot Studio (module copilot-studio.ts, pas ce client).
  *
  * Les deux clients exposent la même API Messages : le reste de l'application
  * ne dépend que de ce module et ignore quel fournisseur est utilisé.
  */
 
 export const AI_MODEL = process.env.AI_MODEL || "claude-opus-5-5";
+
+/** "foundry" (défaut), "anthropic" ou "copilotstudio" (agent Copilot Studio, voir copilot-studio.ts). */
+export const AI_PROVIDER = process.env.AI_PROVIDER ?? "foundry";
 
 /** Ce dont l'application a besoin, commun au client Anthropic et au client Foundry. */
 export type AIClient = {
@@ -33,7 +37,7 @@ export function getAIClient(): AIClient {
     ? [betaRefusalFallbackMiddleware([{ model: fallbackModel }])]
     : [];
 
-  const provider = process.env.AI_PROVIDER ?? "foundry";
+  const provider = AI_PROVIDER;
   let created: AIClient;
   if (provider === "anthropic") {
     created = new Anthropic({ middleware });
@@ -63,6 +67,17 @@ export class AIUserFacingError extends Error {}
 /** Message lisible pour l'utilisateur quand l'appel au modèle échoue. */
 export function describeAIError(error: unknown): string {
   if (error instanceof AIUserFacingError) return error.message;
+  // Erreurs du SDK Copilot Studio (« Copilot Studio request failed with status 403 Forbidden »).
+  const copilot = error instanceof Error && /Copilot Studio request failed with status (\d+)/.exec(error.message);
+  if (copilot) {
+    const status = Number(copilot[1]);
+    if (status === 401 || status === 403) {
+      return `L'agent Copilot Studio a refusé l'accès (${status}). L'application Entra « fondgenius » doit avoir la permission d'application Power Platform API › CopilotStudio.Copilots.Invoke, avec consentement administrateur.`;
+    }
+    if (status === 404) return "Agent Copilot Studio introuvable (404) : vérifiez l'environnement, le nom de schéma et que l'agent est publié.";
+    return `L'agent Copilot Studio a renvoyé une erreur (${status}).`;
+  }
+  if (error instanceof Error && error.message.startsWith("Copilot Studio")) return error.message;
   if (error instanceof Anthropic.RateLimitError) {
     return "Le service d'IA est saturé. Réessayez dans une minute.";
   }

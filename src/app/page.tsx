@@ -5,10 +5,10 @@ import { db } from "@/lib/db";
 import { requireUser } from "@/lib/session";
 import { getMission } from "@/lib/missions";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
-import { createReport } from "./documents/actions";
 
 const dateFormat = new Intl.DateTimeFormat("fr-FR", { dateStyle: "medium", timeStyle: "short" });
 
@@ -22,16 +22,17 @@ export default function HomePage() {
             Mes <span className="text-brand">rapports</span>
           </h1>
           <p className="mt-3 max-w-[60ch] text-[15px] text-muted-foreground">
-            Choisissez la mission, retenez les normes, puis rédigez chaque section vous-même ou avec l&apos;IA. Le
+            Choisissez le type de document, retenez les normes, puis rédigez chaque section vous-même ou avec l&apos;IA. Le
             rapport se construit sous vos yeux.
           </p>
         </div>
-        <form action={createReport}>
-          <Button type="submit" variant="brand" size="lg" className="h-11 rounded-full px-5 text-[15px]">
-            <PlusIcon className="size-5" strokeWidth={2.5} />
-            Nouveau rapport
-          </Button>
-        </form>
+        <Link
+          href="/documents/nouveau"
+          className={cn(buttonVariants({ variant: "brand", size: "lg" }), "h-11 rounded-full px-5 text-[15px]")}
+        >
+          <PlusIcon className="size-5" strokeWidth={2.5} />
+          Nouveau rapport
+        </Link>
       </div>
       <Suspense fallback={<div className="bone mt-8 h-48 rounded-2xl" />}>
         <DocumentList />
@@ -57,7 +58,7 @@ async function DocumentList() {
           </EmptyMedia>
           <EmptyTitle>Aucun rapport pour l&apos;instant</EmptyTitle>
           <EmptyDescription>
-            Créez votre premier rapport avec « Nouveau rapport » : mission G2 AVP par défaut, modifiable ensuite.
+            Créez votre premier rapport avec « Nouveau rapport », puis choisissez son type de document.
           </EmptyDescription>
         </EmptyHeader>
       </Empty>

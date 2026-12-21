@@ -45,6 +45,8 @@ enum SectionMode {
   AI
   /// Saisie directement par l'utilisateur.
   MANUAL
+  /// Préparée en discutant avec l'IA, puis rédigée à partir de la discussion.
+  CHAT
 }
 
 /// Une section du rapport (structure issue du modèle de la mission).
@@ -61,6 +63,10 @@ model Section {
   notes      String      @default("")
   /// Texte de la section, en Markdown.
   content    String      @default("")
+  /// Affichée dans le rapport ? Une section masquée garde ses notes et son texte, mais sort du rapport.
+  visible    Boolean     @default(true)
+  /// Discussion avec l'IA (mode CHAT) : [{ role: "user" | "assistant", content }], dans l'ordre.
+  chat       Json        @default("[]")
   updatedAt  DateTime    @updatedAt
 
   @@unique([documentId, key])

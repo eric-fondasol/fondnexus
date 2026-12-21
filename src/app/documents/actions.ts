@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { requireUser } from "@/lib/session";
-import { DEFAULT_MISSION, MISSIONS, getMission } from "@/lib/missions";
+import { MISSIONS, getMission } from "@/lib/missions";
 import { parseNorms, type NormRef } from "@/lib/norms";
 import { suggestNorms } from "@/lib/ai/norms";
 import { describeAIError } from "@/lib/ai/client";
@@ -21,10 +21,11 @@ async function getOwnedDocument(documentId: string) {
   return doc;
 }
 
-/** Crée un rapport vide (mission par défaut) et ouvre l'espace de rédaction. */
-export async function createReport() {
+/** Crée un rapport vide du type choisi (mission NF P 94-500) et ouvre l'espace de rédaction. */
+export async function createReport(missionKey: string) {
   const user = await requireUser();
-  const mission = getMission(DEFAULT_MISSION);
+  if (!MISSIONS.some((m) => m.key === missionKey)) throw new Error("Type de document inconnu.");
+  const mission = getMission(missionKey);
   const doc = await db.document.create({
     data: {
       ownerId: user.id,
@@ -59,9 +60,10 @@ export async function updateDocument(documentId: string, patch: z.input<typeof D
 }
 
 const SectionPatch = z.object({
-  mode: z.enum(["AI", "MANUAL"]).optional(),
+  mode: z.enum(["AI", "MANUAL", "CHAT"]).optional(),
   notes: z.string().max(50000).optional(),
   content: z.string().max(200000).optional(),
+  visible: z.boolean().optional(),
 });
 
 /** Sauvegarde automatique d'une section. */
@@ -70,6 +72,13 @@ export async function updateSection(documentId: string, sectionId: string, patch
   if (!doc.sections.some((s) => s.id === sectionId)) throw new Error("Section introuvable.");
   await db.section.update({ where: { id: sectionId }, data: SectionPatch.parse(patch) });
   await db.document.update({ where: { id: documentId }, data: { updatedAt: new Date() } });
+}
+
+/** Efface la discussion avec l'IA d'une section (le texte rédigé et les notes sont conservés). */
+export async function clearSectionChat(documentId: string, sectionId: string) {
+  const doc = await getOwnedDocument(documentId);
+  if (!doc.sections.some((s) => s.id === sectionId)) throw new Error("Section introuvable.");
+  await db.section.update({ where: { id: sectionId }, data: { chat: [] } });
 }
 
 /** Nouvel ordre des sections (glisser-déposer dans l'aperçu) : la liste complète des identifiants, dans l'ordre voulu. */

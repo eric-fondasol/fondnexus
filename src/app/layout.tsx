@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Suspense } from "react";
 import Link from "next/link";
+import { connection } from "next/server";
 import { LogOutIcon } from "lucide-react";
 import { auth } from "@/auth";
 import { Logo } from "@/components/logo";
@@ -23,8 +24,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="fr">
       <body className="flex min-h-dvh flex-col">
         <TooltipProvider>
-          <header className="sticky top-0 z-40 border-b border-border bg-card text-foreground print:hidden">
-            <div className="flex h-16 w-full items-center gap-4 px-4 sm:px-6">
+          {/* h-16 bordure comprise : l'espace de rédaction occupe exactement 100dvh - 4rem, sans défilement de la page */}
+          <header className="sticky top-0 z-40 h-16 border-b border-border bg-card text-foreground print:hidden">
+            <div className="flex h-full w-full items-center gap-4 px-4 sm:px-6">
               <Link
                 href="/"
                 className="flex shrink-0 items-center gap-2.5 font-heading text-lg font-extrabold tracking-tight whitespace-nowrap"
@@ -62,6 +64,9 @@ function initials(name: string) {
 }
 
 async function UserMenu() {
+  // Lire la requête d'abord : auth() tire des valeurs aléatoires (chiffrement du cookie de session),
+  // que Next.js refuse pendant le pré-rendu si le composant n'est pas déjà marqué dynamique.
+  await connection();
   const session = await auth();
   if (!session?.user) return null;
   const name = session.user.name ?? session.user.email ?? "";

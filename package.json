@@ -20,6 +20,8 @@
     "@fontsource-variable/jetbrains-mono": "^5.3.1",
     "@fontsource-variable/montserrat": "^5.3.1",
     "@fontsource-variable/roboto": "^5.3.1",
+    "@microsoft/agents-activity": "^1.10.2",
+    "@microsoft/agents-copilotstudio-client": "^1.10.2",
     "@prisma/adapter-pg": "^7.10.1",
     "@prisma/client": "^7.10.1",
     "class-variance-authority": "^0.7.1",

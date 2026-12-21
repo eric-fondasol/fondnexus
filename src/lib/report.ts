@@ -2,7 +2,7 @@ import type { Mission } from "@/lib/missions";
 import type { NormRef } from "@/lib/norms";
 
 /** État du rapport côté client, utilisé pour l'aperçu (et plus tard l'export). */
-export type ReportSection = { id: string; key: string; title: string; content: string };
+export type ReportSection = { id: string; key: string; title: string; content: string; visible: boolean };
 
 export type ReportState = {
   title: string;
@@ -28,7 +28,8 @@ export function buildSectionMarkdown(section: Pick<ReportSection, "title" | "con
   return `## ${index + 1}. ${section.title}\n\n${section.content.trim() || "_Section à rédiger._"}`;
 }
 
-/** Assemble le rapport en Markdown, dans l'ordre : en-tête, référentiel normatif, sections. */
+/** Assemble le rapport en Markdown, dans l'ordre : en-tête, référentiel normatif, sections affichées. */
 export function buildReportMarkdown(state: ReportState, mission: Mission): string {
-  return [buildReportHeaderMarkdown(state, mission), ...state.sections.map(buildSectionMarkdown)].join("\n\n");
+  const shown = state.sections.filter((s) => s.visible);
+  return [buildReportHeaderMarkdown(state, mission), ...shown.map(buildSectionMarkdown)].join("\n\n");
 }

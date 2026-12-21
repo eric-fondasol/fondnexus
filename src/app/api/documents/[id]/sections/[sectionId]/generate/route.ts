@@ -2,6 +2,7 @@ import { db } from "@/lib/db";
 import { getUserOrNull } from "@/lib/session";
 import { getMission } from "@/lib/missions";
 import { parseNorms } from "@/lib/norms";
+import { parseChat } from "@/lib/chat";
 import { streamSection } from "@/lib/ai/section";
 import { describeAIError } from "@/lib/ai/client";
 
@@ -41,8 +42,10 @@ export async function POST(_req: Request, ctx: RouteContext<"/api/documents/[id]
       title: section.title,
       guidance: template?.guidance ?? "",
       notes: section.notes,
+      discussion: section.mode === "CHAT" ? parseChat(section.chat) : [],
     },
-    otherSections: doc.sections.filter((s) => s.id !== sectionId).map((s) => ({ title: s.title, content: s.content })),
+    // Les sections masquées sortent du rapport : l'IA ne s'en sert pas pour la cohérence.
+    otherSections: doc.sections.filter((s) => s.id !== sectionId && s.visible).map((s) => ({ title: s.title, content: s.content })),
   });
 
   const encoder = new TextEncoder();

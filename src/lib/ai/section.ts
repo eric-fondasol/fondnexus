@@ -1,6 +1,8 @@
 import "server-only";
-import { AI_MODEL, AIUserFacingError, getAIClient } from "@/lib/ai/client";
+import { AI_MODEL, AI_PROVIDER, AIUserFacingError, getAIClient } from "@/lib/ai/client";
+import { askCopilotAgent } from "@/lib/ai/copilot-studio";
 import { ROLE } from "@/lib/ai/prompts";
+import { chatTranscript, type ChatMessage } from "@/lib/chat";
 import type { Mission, SectionTemplate } from "@/lib/missions";
 import type { NormRef } from "@/lib/norms";
 
@@ -15,7 +17,8 @@ export type SectionDraftInput = {
   title: string;
   brief: string;
   norms: NormRef[];
-  section: SectionTemplate & { notes: string };
+  /** `discussion` : échange préparatoire avec l'IA (mode « Discuter »), vide sinon. */
+  section: SectionTemplate & { notes: string; discussion: ChatMessage[] };
   otherSections: { title: string; content: string }[];
 };
 
@@ -47,11 +50,28 @@ ${othersBlock}
 Section à rédiger : « ${input.section.title} »
 Contenu attendu : ${input.section.guidance}
 
-<notes_de_l_ingenieur>
+${
+  input.section.discussion.length
+    ? `<notes_de_l_ingenieur>
+${input.section.notes.trim() || "(aucune)"}
+</notes_de_l_ingenieur>
+
+<discussion_preparatoire>
+${chatTranscript(input.section.discussion)}
+</discussion_preparatoire>
+
+Rédige cette section en t'appuyant sur la discussion préparatoire avec l'ingénieur (ses réponses et décisions font foi ; tes propres suggestions ne valent que s'il les a reprises ou approuvées) et sur ses notes, en restant cohérent avec les autres sections et sans les répéter.`
+    : `<notes_de_l_ingenieur>
 ${input.section.notes.trim() || "(aucune note : rédige une trame avec les repères [À COMPLÉTER] nécessaires)"}
 </notes_de_l_ingenieur>
 
-Rédige cette section en t'appuyant sur les notes de l'ingénieur, en restant cohérent avec les autres sections et sans les répéter.`;
+Rédige cette section en t'appuyant sur les notes de l'ingénieur, en restant cohérent avec les autres sections et sans les répéter.`
+}`;
+
+  if (AI_PROVIDER === "copilotstudio") {
+    yield* askCopilotAgent(`${ROLE}\n\n${FORMAT}\n\n${userContent}`);
+    return;
+  }
 
   const stream = getAIClient().beta.messages.stream({
     model: AI_MODEL,

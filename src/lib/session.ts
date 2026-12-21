@@ -1,6 +1,7 @@
 import "server-only";
 import { cache } from "react";
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 import { auth } from "@/auth";
 import { db } from "@/lib/db";
 
@@ -10,6 +11,8 @@ import { db } from "@/lib/db";
  * L'utilisateur est enregistré en base à la connexion (events.signIn dans auth.ts).
  */
 export const requireUser = cache(async () => {
+  // Requête d'abord : auth() tire des valeurs aléatoires, refusées par Next.js pendant le pré-rendu.
+  await connection();
   const session = await auth();
   const oid = session?.user?.oid;
   if (!oid) redirect("/login");

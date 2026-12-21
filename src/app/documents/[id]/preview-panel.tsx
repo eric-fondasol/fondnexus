@@ -15,7 +15,8 @@ import {
 import { restrictToParentElement, restrictToVerticalAxis } from "@dnd-kit/modifiers";
 import { SortableContext, arrayMove, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { GripVerticalIcon } from "lucide-react";
+import { GripVerticalIcon, PanelRightCloseIcon } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { buildSectionMarkdown } from "@/lib/report";
 import { cn } from "@/lib/utils";
 import type { SectionState } from "./workspace";
@@ -32,11 +33,14 @@ export function PreviewPanel({
   sections,
   missionLabel,
   onReorder,
+  onCollapse,
 }: {
   headerMarkdown: string;
   sections: SectionState[];
   missionLabel: string;
   onReorder: (orderedIds: string[]) => void;
+  /** Replier le volet (grands écrans ; sur mobile, l'aperçu est un onglet). */
+  onCollapse: () => void;
 }) {
   const dndId = useId();
   const sensors = useSensors(
@@ -52,24 +56,40 @@ export function PreviewPanel({
   };
 
   return (
-    <div className="p-5 lg:p-6">
+    <div className="p-3 sm:p-5 lg:p-6">
       <div className="mb-4">
-        <div className="eyebrow">En temps réel</div>
-        <h2 className="mt-1 font-heading text-xl font-extrabold tracking-tight">Aperçu du rapport</h2>
-        <p className="mt-1 text-xs text-muted-foreground">
-          Glissez une section par sa poignée <GripVerticalIcon className="inline size-3.5 align-[-2px]" /> pour changer son
-          ordre.
-        </p>
+        {/* Bouton de repli en haut à gauche : côté du volet central, vers lequel l'aperçu se replie */}
+        <div className="flex items-start gap-2">
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            onClick={onCollapse}
+            aria-label="Replier l'aperçu"
+            title="Replier l'aperçu"
+            className="-ml-1.5 hidden text-muted-foreground lg:inline-flex"
+          >
+            <PanelRightCloseIcon />
+          </Button>
+          <div>
+            <div className="eyebrow">En temps réel</div>
+            <h2 className="mt-1 font-heading text-xl font-extrabold tracking-tight">Aperçu du rapport</h2>
+            <p className="mt-1 text-xs text-muted-foreground">
+              Glissez une section par sa poignée <GripVerticalIcon className="inline size-3.5 align-[-2px]" /> pour changer
+              son ordre.
+            </p>
+          </div>
+        </div>
       </div>
       <article className="overflow-hidden rounded-md bg-white shadow-[0_1px_0_rgba(18,20,23,.04),0_18px_40px_-24px_rgba(18,20,23,.45)] ring-1 ring-foreground/5">
         {/* Bandeau de page aux couleurs Fondasol */}
-        <div className="flex items-center justify-between border-b-4 border-brand px-10 py-4">
+        <div className="flex items-center justify-between gap-3 border-b-4 border-brand px-5 py-4 sm:px-10">
           <span className="font-heading text-sm font-extrabold tracking-[0.12em] uppercase">Fondasol</span>
           <span className="font-mono text-[11px] font-semibold tracking-[0.08em] text-muted-foreground uppercase">
             Mission {missionLabel}
           </span>
         </div>
-        <div className="px-10 pt-10 pb-10">
+        <div className="px-5 py-6 sm:px-10 sm:py-10">
           <Markdown className={PROSE} markdown={headerMarkdown} />
           <DndContext
             id={dndId}
@@ -130,7 +150,7 @@ function SortableSection({ section, index }: { section: SectionState; index: num
         {...listeners}
         aria-label={`Déplacer la section ${index + 1} : ${section.title}`}
         className={cn(
-          "absolute top-[1.85rem] -left-7 grid h-8 w-6 cursor-grab touch-none place-items-center rounded-md text-muted-foreground opacity-60 transition-opacity outline-none",
+          "absolute top-[1.85rem] -left-5 grid h-8 w-5 sm:-left-7 sm:w-6 cursor-grab touch-none place-items-center rounded-md text-muted-foreground opacity-60 transition-opacity outline-none",
           "group-hover/section:opacity-100 hover:bg-brand-soft hover:text-brand-ink focus-visible:opacity-100 focus-visible:ring-3 focus-visible:ring-ring/50",
           isDragging && "cursor-grabbing bg-brand-soft text-brand-ink opacity-100",
         )}

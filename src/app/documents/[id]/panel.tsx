@@ -45,7 +45,9 @@ export function Panel({
   return (
     <Collapsible defaultOpen={defaultOpen}>
       <Card className={cn("gap-0 rounded-2xl py-0", className)}>
-        <CollapsibleTrigger className="group/trigger flex w-full items-start gap-3 rounded-2xl px-5 py-5 text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
+        <CollapsibleTrigger
+          data-outline-trigger
+          className="group/trigger flex w-full items-start gap-3 rounded-2xl px-5 py-5 text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
           <span className="min-w-0 flex-1">
             {step && <span className="eyebrow block">{step}</span>}
             <span className="block font-heading text-lg font-bold tracking-tight">{title}</span>
