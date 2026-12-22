@@ -8,7 +8,7 @@ import { useCallback, useSyncExternalStore } from "react";
  */
 export type PanelPref = "open" | "closed" | null;
 
-const EVENT = "fondgenius:panel-pref";
+const EVENT = "cyrano:panel-pref";
 /** Repli si le stockage du navigateur est indisponible : le choix vaut pour la session en cours. */
 const memory = new Map<string, "open" | "closed">();
 
@@ -31,7 +31,7 @@ function read(key: string): PanelPref {
 }
 
 export function usePanelPref(name: string): [PanelPref, (value: "open" | "closed") => void] {
-  const key = `fondgenius:panel:${name}`;
+  const key = `cyrano:panel:${name}`;
   const pref = useSyncExternalStore(
     subscribe,
     () => read(key),
@@ -64,7 +64,7 @@ function readWidth(key: string): number | null {
 
 /** Largeur d'un volet en pixels, retenue dans le navigateur. null : largeur par défaut. */
 export function usePanelWidth(name: string): [number | null, (value: number | null) => void] {
-  const key = `fondgenius:panel-width:${name}`;
+  const key = `cyrano:panel-width:${name}`;
   const width = useSyncExternalStore(
     subscribe,
     () => readWidth(key),

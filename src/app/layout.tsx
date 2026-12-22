@@ -13,7 +13,7 @@ import "@fontsource-variable/jetbrains-mono";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "fondgenius",
+  title: "CYRANO",
   description: "Rédaction de rapports de mission géotechnique assistée par IA",
 };
 
@@ -30,12 +30,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               <Link
                 href="/"
                 className="flex shrink-0 items-center gap-2.5 font-heading text-lg font-extrabold tracking-tight whitespace-nowrap"
-                aria-label="fondgenius, mes rapports"
+                aria-label="CYRANO, mes rapports"
               >
                 <Logo />
-                <span>
-                  fond<span className="text-brand">genius</span>
-                </span>
+                <span className="tracking-[0.06em]">CYRANO</span>
                 <span className="hidden font-mono text-[10px] font-medium tracking-[0.12em] text-muted-foreground uppercase lg:inline">
                   Rapports de mission géotechnique
                 </span>
@@ -76,7 +74,7 @@ async function UserMenu() {
         {initials(name)}
       </span>
       <span className="hidden truncate text-sm font-semibold sm:inline">{name}</span>
-      {/* Déconnexion complète (fondgenius + Microsoft) : voir api/sign-out */}
+      {/* Déconnexion complète (CYRANO + Microsoft) : voir api/sign-out */}
       <form method="post" action="/api/sign-out">
         <Button type="submit" variant="ghost" size="sm" className="text-muted-foreground">
           <LogOutIcon />

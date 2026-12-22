@@ -17,11 +17,14 @@ import { SortableContext, arrayMove, sortableKeyboardCoordinates, useSortable, v
 import { CSS } from "@dnd-kit/utilities";
 import { GripVerticalIcon, PanelRightCloseIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { buildSectionMarkdown } from "@/lib/report";
+import { buildChapterMarkdown, buildSectionMarkdown } from "@/lib/report";
+import type { Mission } from "@/lib/missions";
+import { chapterKeyOf, groupSections } from "@/lib/report-structure";
 import { cn } from "@/lib/utils";
 import type { SectionState } from "./workspace";
 
-const PROSE = "report-page prose prose-sm max-w-none prose-h1:text-2xl prose-h2:mt-8 prose-h2:text-lg";
+const PROSE =
+  "report-page prose prose-sm max-w-none prose-h1:text-2xl prose-h2:mt-8 prose-h2:text-lg prose-h3:text-[15px] prose-h4:text-[13.5px]";
 
 /**
  * Volet droit : aperçu du rapport, reconstruit à chaque modification.
@@ -31,13 +34,14 @@ const PROSE = "report-page prose prose-sm max-w-none prose-h1:text-2xl prose-h2:
 export function PreviewPanel({
   headerMarkdown,
   sections,
-  missionLabel,
+  mission,
   onReorder,
   onCollapse,
 }: {
   headerMarkdown: string;
+  /** Sections affichées dans le rapport, dans l'ordre. */
   sections: SectionState[];
-  missionLabel: string;
+  mission: Mission;
   onReorder: (orderedIds: string[]) => void;
   /** Replier le volet (grands écrans ; sur mobile, l'aperçu est un onglet). */
   onCollapse: () => void;
@@ -49,8 +53,14 @@ export function PreviewPanel({
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   );
 
+  const groups = groupSections(sections, mission);
+  const inChapters = !!mission.chapters?.length;
+  const numbers = new Map(groups.flatMap((g) => g.sections.map((s) => [s.section.id, s.number ?? ""] as const)));
+
   const onDragEnd = ({ active, over }: DragEndEvent) => {
     if (!over || active.id === over.id) return;
+    // Une section se déplace à l'intérieur de son chapitre, pas d'un chapitre à l'autre.
+    if (chapterKeyOf(groups, String(active.id)) !== chapterKeyOf(groups, String(over.id))) return;
     const ids = sections.map((s) => s.id);
     onReorder(arrayMove(ids, ids.indexOf(String(active.id)), ids.indexOf(String(over.id))));
   };
@@ -86,7 +96,7 @@ export function PreviewPanel({
         <div className="flex items-center justify-between gap-3 border-b-4 border-brand px-5 py-4 sm:px-10">
           <span className="font-heading text-sm font-extrabold tracking-[0.12em] uppercase">Fondasol</span>
           <span className="font-mono text-[11px] font-semibold tracking-[0.08em] text-muted-foreground uppercase">
-            Mission {missionLabel}
+            Mission {mission.label}
           </span>
         </div>
         <div className="px-5 py-6 sm:px-10 sm:py-10">
@@ -112,8 +122,20 @@ export function PreviewPanel({
           >
             <SortableContext items={sections.map((s) => s.id)} strategy={verticalListSortingStrategy}>
               <div className="mt-2">
-                {sections.map((s, i) => (
-                  <SortableSection key={s.id} section={s} index={i} />
+                {groups.map((group, g) => (
+                  <div key={`${group.chapter?.key ?? "rapport"}-${g}`}>
+                    {group.chapter && group.letter && (
+                      <Markdown className={cn(PROSE, "mt-10")} markdown={buildChapterMarkdown(group.letter, group.chapter.title)} />
+                    )}
+                    {group.sections.map(({ section }) => (
+                      <SortableSection
+                        key={section.id}
+                        section={section}
+                        number={numbers.get(section.id) ?? ""}
+                        inChapter={inChapters}
+                      />
+                    ))}
+                  </div>
                 ))}
               </div>
             </SortableContext>
@@ -128,7 +150,7 @@ function position(sections: SectionState[], id: string | number) {
   return sections.findIndex((s) => s.id === id) + 1;
 }
 
-function SortableSection({ section, index }: { section: SectionState; index: number }) {
+function SortableSection({ section, number, inChapter }: { section: SectionState; number: string; inChapter: boolean }) {
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({
     id: section.id,
   });
@@ -139,6 +161,8 @@ function SortableSection({ section, index }: { section: SectionState; index: num
       style={{ transform: CSS.Translate.toString(transform), transition }}
       className={cn(
         "group/section relative -mx-4 rounded-lg px-4 transition-[background-color,box-shadow]",
+        // Rapport en chapitres : la section commence par un titre ### sans marge haute (premier enfant).
+        inChapter && "pt-5",
         "hover:bg-muted/40",
         isDragging && "z-10 bg-white shadow-[0_18px_40px_-18px_rgba(18,20,23,.5)] ring-2 ring-brand",
       )}
@@ -148,16 +172,17 @@ function SortableSection({ section, index }: { section: SectionState; index: num
         ref={setActivatorNodeRef}
         {...attributes}
         {...listeners}
-        aria-label={`Déplacer la section ${index + 1} : ${section.title}`}
+        aria-label={`Déplacer la section ${number} : ${section.title}`}
         className={cn(
-          "absolute top-[1.85rem] -left-5 grid h-8 w-5 sm:-left-7 sm:w-6 cursor-grab touch-none place-items-center rounded-md text-muted-foreground opacity-60 transition-opacity outline-none",
+          "absolute -left-5 grid h-8 w-5 sm:-left-7 sm:w-6 cursor-grab touch-none place-items-center rounded-md text-muted-foreground opacity-60 transition-opacity outline-none",
+          inChapter ? "top-4" : "top-[1.85rem]",
           "group-hover/section:opacity-100 hover:bg-brand-soft hover:text-brand-ink focus-visible:opacity-100 focus-visible:ring-3 focus-visible:ring-ring/50",
           isDragging && "cursor-grabbing bg-brand-soft text-brand-ink opacity-100",
         )}
       >
         <GripVerticalIcon className="size-4" />
       </button>
-      <Markdown className={PROSE} markdown={buildSectionMarkdown(section, index)} />
+      <Markdown className={PROSE} markdown={buildSectionMarkdown(section, number, inChapter)} />
     </div>
   );
 }

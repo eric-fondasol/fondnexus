@@ -1,9 +1,25 @@
+import { G2_AVP } from "./mission-g2-avp";
+
 /**
  * Missions d'ingénierie géotechnique (NF P 94-500) et structure type de leur rapport.
  * `guidance` est donné à l'IA : ce que doit contenir la section.
  * Structures à faire valider et ajuster par l'équipe technique.
  */
-export type SectionTemplate = { key: string; title: string; guidance: string };
+export type SectionTemplate = {
+  key: string;
+  title: string;
+  guidance: string;
+  /** Clé du chapitre (missions structurées en chapitres, ex. G2 AVP). */
+  chapter?: string;
+};
+
+/** Chapitre du rapport (niveau A, B, C… de la trame Fondasol), qui regroupe des sections. */
+export type ChapterTemplate = {
+  key: string;
+  title: string;
+  /** Chapitre facultatif (ex. une solution de fondation) : créé masqué, l'ingénieur l'affiche s'il s'applique. */
+  optional?: boolean;
+};
 
 export type Mission = {
   key: string;
@@ -14,8 +30,12 @@ export type Mission = {
   /** Étape de la NF P 94-500. */
   stage: string;
   summary: string;
+  /** Chapitres, dans l'ordre (absent : rapport à plat, sections numérotées 1, 2, 3…). */
+  chapters?: ChapterTemplate[];
+  /** Toutes les sections, dans l'ordre ; avec des chapitres, celles d'un même chapitre se suivent. */
   sections: SectionTemplate[];
 };
+
 
 const CONTEXTE: SectionTemplate = {
   key: "contexte",
@@ -133,51 +153,7 @@ export const MISSIONS: Mission[] = [
       RESERVES,
     ],
   },
-  {
-    key: "G2-AVP",
-    label: "G2 AVP",
-    name: "Étude géotechnique de conception – Phase avant-projet",
-    stage: "Étape 2 – Étude géotechnique de conception",
-    summary: "Modèle géotechnique, hypothèses et prédimensionnement des ouvrages géotechniques.",
-    sections: [
-      CONTEXTE,
-      DOCUMENTS,
-      SITE_PROJET,
-      INVESTIGATIONS,
-      MODELE,
-      HYDRO,
-      SISMICITE,
-      {
-        key: "fondations",
-        title: "Fondations",
-        guidance:
-          "Solutions de fondation envisageables et solution recommandée, niveau d'assise, prédimensionnement (portance, tassements) selon les normes retenues, dispositions constructives.",
-      },
-      {
-        key: "niveaux-bas",
-        title: "Dallages et planchers bas",
-        guidance: "Dallage sur terre-plein ou plancher porté, préparation de la plate-forme, modules de déformation, tassements.",
-      },
-      {
-        key: "terrassements",
-        title: "Terrassements et soutènements",
-        guidance:
-          "Conditions de terrassement, réutilisation des matériaux (classes GTR), talus provisoires, soutènements, rabattement de nappe, impact sur les avoisinants.",
-      },
-      {
-        key: "eau",
-        title: "Protection contre l'eau des ouvrages enterrés",
-        guidance: "Drainage, cuvelage ou parois étanches selon les niveaux d'eau retenus.",
-      },
-      RISQUES,
-      {
-        key: "suite",
-        title: "Recommandations pour la suite",
-        guidance: "Investigations complémentaires, points à approfondir en phase G2 PRO.",
-      },
-      RESERVES,
-    ],
-  },
+  G2_AVP,
   {
     key: "G2-PRO",
     label: "G2 PRO",

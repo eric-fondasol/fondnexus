@@ -5,8 +5,15 @@ import { cn } from "@/lib/utils";
 
 export default function SignedOutPage() {
   return (
-    <AuthCard title="Vous êtes déconnecté" description="Votre session Microsoft a également été fermée.">
-      <Link href="/login" className={cn(buttonVariants({ variant: "brand", size: "lg" }), "h-10 w-full")}>
+    <AuthCard
+      eyebrow="Déconnexion"
+      title="Vous êtes déconnecté"
+      description="Votre session CYRANO et votre session Microsoft ont été fermées. À bientôt !"
+    >
+      <Link
+        href="/login"
+        className={cn(buttonVariants({ variant: "brand", size: "lg" }), "h-12 w-full rounded-xl text-[15px]")}
+      >
         Se reconnecter
       </Link>
     </AuthCard>

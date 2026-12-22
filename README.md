@@ -1,4 +1,6 @@
-# fondnexus
+# CYRANO
+
+> Dépôt `fondnexus`. Le domaine de production `fondgenius.fondasol.fr` garde l'ancien nom tant qu'il n'est pas renommé.
 
 Outil interne de rédaction de documents professionnels assistée par IA.
 L'IA interroge d'abord l'utilisateur (entretien guidé), puis rédige le document à partir

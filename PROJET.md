@@ -1,14 +1,14 @@
-# fondgenius : point d'étape du projet
+# CYRANO : point d'étape du projet
 
 > Dernière mise à jour : 16 décembre 2026.
 > Dossier : `~/source/fondnexus` (le nom du dépôt et du package est encore `fondnexus`).
-> Le nom de l'application est **fondgenius**.
+> Le nom de l'application est **CYRANO** (anciennement fondgenius).
 
 ## 1. À quoi sert l'application
 
-fondgenius aide les ingénieurs géotechniciens de Fondasol à **rédiger leurs rapports de mission** au sens de la norme **NF P 94-500** (missions G1 à G5).
+CYRANO aide les ingénieurs géotechniciens de Fondasol à **rédiger leurs rapports de mission** au sens de la norme **NF P 94-500** (missions G1 à G5).
 
-L'idée de départ vient de [DocNexus](https://docnexus.com/), un outil d'écriture assisté par IA qui pose des questions puis rédige un document. Fondgenius n'en garde que l'esprit : l'écran est conçu pour le métier de la géotechnique, à la demande du chef de service.
+L'idée de départ vient de [DocNexus](https://docnexus.com/), un outil d'écriture assisté par IA qui pose des questions puis rédige un document. CYRANO n'en garde que l'esprit : l'écran est conçu pour le métier de la géotechnique, à la demande du chef de service.
 
 ### L'écran de rédaction, en trois volets
 
@@ -60,7 +60,7 @@ src/components/ui/            Composants shadcn (copiés depuis Fondaskill)
    - correction de l'erreur `error=Configuration` : l'issuer ne doit pas finir par `/` ;
    - déconnexion avec redirection Microsoft, sur le modèle de Solscore.
 3. **Refonte demandée par le chef** : écran en trois volets (mission, normes et sections, aperçu). L'ancien parcours par questions a été supprimé, avec la migration `20261215201610_rapports_par_mission`.
-4. **Style Fondasol** : shadcn et Tailwind, thème et composants repris de Fondacheck, logo fondgenius (globe Fondasol et lignes de texte), pages de connexion et de déconnexion.
+4. **Style Fondasol** : shadcn et Tailwind, thème et composants repris de Fondacheck, logo CYRANO (globe Fondasol et lignes de texte), pages de connexion et de déconnexion.
 5. **Frise des missions** : jalons numérotés reliés par un trait. L'étape 3 est un seul jalon avec ses deux intervenants (entreprise, maître d'ouvrage). Badges de mission de largeur fixe, alignés sur les branches de la frise.
 6. **Réordonnancement des sections** par glisser-déposer dans l'aperçu, enregistré en base. Un changement de mission conserve l'ordre choisi.
 7. **Cartes repliables** au centre : chevrons à droite, tout fermé au chargement, boutons « Tout replier / Tout déplier ».
@@ -84,7 +84,7 @@ src/components/ui/            Composants shadcn (copiés depuis Fondaskill)
 - **Application Entra dédiée « fondgenius »** : le mail à l'assistance IT est rédigé. Pour l'instant, l'application réutilise l'inscription Azure de Solscore. URIs de redirection à déclarer :
   - `http://localhost:4200/api/auth/callback/microsoft-entra-id` et `http://localhost:4200/deconnecte` ;
   - `https://fondgenius.fondasol.fr/api/auth/callback/microsoft-entra-id` et `https://fondgenius.fondasol.fr/deconnecte`.
-- **Renommer** le dépôt, le package et la base de `fondnexus` en `fondgenius` ? Pour l'instant, seuls le titre et l'interface ont changé.
+- **Renommer** le dépôt, le package et la base de `fondnexus` en `cyrano` ? Le domaine `fondgenius.fondasol.fr`, l'application Entra « fondgenius » et l'agent Copilot Studio « Fondgenius » gardent aussi l'ancien nom pour l'instant. Pour l'instant, seuls le titre et l'interface ont changé.
 - **Premier commit git** : rien n'est encore commité (seul le commit initial de create-next-app existe).
 
 ### À faire valider par l'équipe technique

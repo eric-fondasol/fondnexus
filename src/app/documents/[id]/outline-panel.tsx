@@ -4,6 +4,7 @@ import { CheckIcon, CircleAlertIcon, EyeOffIcon, Loader2Icon, PanelLeftCloseIcon
 import { Button } from "@/components/ui/button";
 import type { Mission } from "@/lib/missions";
 import { shortMissionName } from "@/lib/mission-stages";
+import { groupSections } from "@/lib/report-structure";
 import { cn } from "@/lib/utils";
 import type { SectionState } from "./workspace";
 
@@ -42,7 +43,7 @@ export function OutlinePanel({
   const shown = sections.filter((s) => s.visible);
   const filled = shown.filter((s) => s.content.trim()).length;
   const progress = shown.length ? Math.round((filled / shown.length) * 100) : 0;
-  const reportNumbers = new Map(shown.map((s, i) => [s.id, i + 1]));
+  const groups = groupSections(sections, mission);
 
   return (
     <nav className="px-4 pt-3 pb-4 sm:pt-5 lg:pt-6" aria-label="Sommaire du rapport">
@@ -107,61 +108,78 @@ export function OutlinePanel({
           aria-valuemin={0}
           aria-valuemax={100}
         >
-          <div className="h-full rounded-full bg-brand-fill transition-[width] duration-300" style={{ width: `${progress}%` }} />
+          <div
+            className="h-full rounded-full bg-brand-fill transition-[width] duration-300"
+            style={{ width: `${progress}%` }}
+          />
         </div>
       </div>
 
-      <ol className="mt-2 space-y-0.5">
-        {sections.map((s) => {
-          const done = !!s.content.trim() && s.visible;
-          const number = reportNumbers.get(s.id);
-          const isGenerating = generating === s.id;
-          const failed = !!errors[s.id];
-          const isActive = active === s.id;
-          return (
-            <li key={s.id}>
-              <button
-                type="button"
-                onClick={() => onJump(s.id)}
-                aria-current={isActive ? "location" : undefined}
-                className={cn(
-                  "flex w-full items-start gap-2.5 rounded-lg px-2 py-1.5 text-left transition-colors outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50",
-                  isActive && "bg-brand-soft text-brand-ink hover:bg-brand-soft",
-                )}
-              >
-                <span
-                  className={cn(
-                    "mt-px grid size-5 shrink-0 place-items-center rounded-full bg-secondary font-mono text-[10px] font-bold tabular",
-                    done && "bg-brand-fill text-ink",
-                  )}
-                >
-                  {number ?? "–"}
-                </span>
-                <span
-                  className={cn(
-                    "min-w-0 flex-1 text-[12.5px] leading-snug",
-                    isActive ? "font-semibold" : done ? "" : "text-muted-foreground",
-                    !s.visible && "line-through decoration-muted-foreground/50",
-                  )}
-                >
-                  {s.title}
-                </span>
-                <span className="mt-0.5 shrink-0">
-                  {isGenerating ? (
-                    <Loader2Icon className="size-3.5 animate-spin text-brand" aria-label="Rédaction en cours" />
-                  ) : failed ? (
-                    <CircleAlertIcon className="size-3.5 text-destructive" aria-label="Erreur de rédaction" />
-                  ) : !s.visible ? (
-                    <EyeOffIcon className="size-3.5 text-muted-foreground" aria-label="Masquée du rapport" />
-                  ) : done ? (
-                    <CheckIcon className="size-3.5 text-brand" strokeWidth={3} aria-label="Rédigée" />
-                  ) : null}
-                </span>
-              </button>
-            </li>
-          );
-        })}
-      </ol>
+      {groups.map((group, g) => (
+        <div key={`${group.chapter?.key ?? "rapport"}-${g}`} className={cn(group.chapter && "mt-3")}>
+          {group.chapter && (
+            <div
+              className={cn(
+                "flex items-start gap-2 px-2 pb-1 font-heading text-[11.5px] leading-snug font-extrabold tracking-tight uppercase",
+                group.letter ? "text-ink" : "text-muted-foreground line-through decoration-muted-foreground/50",
+              )}
+            >
+              <span className="w-4 shrink-0 text-brand">{group.letter ?? "–"}</span>
+              <span className="min-w-0">{group.chapter.title}</span>
+            </div>
+          )}
+          <ol className={cn("space-y-0.5", !group.chapter && "mt-2")}>
+            {group.sections.map(({ section: s, number }) => {
+              const done = !!s.content.trim() && s.visible;
+              const isGenerating = generating === s.id;
+              const failed = !!errors[s.id];
+              const isActive = active === s.id;
+              return (
+                <li key={s.id}>
+                  <button
+                    type="button"
+                    onClick={() => onJump(s.id)}
+                    aria-current={isActive ? "location" : undefined}
+                    className={cn(
+                      "flex w-full items-start gap-2.5 rounded-lg px-2 py-1.5 text-left transition-colors outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50",
+                      isActive && "bg-brand-soft text-brand-ink hover:bg-brand-soft",
+                    )}
+                  >
+                    <span
+                      className={cn(
+                        "mt-px grid h-5 min-w-5 shrink-0 place-items-center rounded-full bg-secondary px-1 font-mono text-[10px] font-bold tabular",
+                        done && "bg-brand-fill text-ink",
+                      )}
+                    >
+                      {number ?? "–"}
+                    </span>
+                    <span
+                      className={cn(
+                        "min-w-0 flex-1 text-[12.5px] leading-snug",
+                        isActive ? "font-semibold" : done ? "" : "text-muted-foreground",
+                        !s.visible && "line-through decoration-muted-foreground/50",
+                      )}
+                    >
+                      {s.title}
+                    </span>
+                    <span className="mt-0.5 shrink-0">
+                      {isGenerating ? (
+                        <Loader2Icon className="size-3.5 animate-spin text-brand" aria-label="Rédaction en cours" />
+                      ) : failed ? (
+                        <CircleAlertIcon className="size-3.5 text-destructive" aria-label="Erreur de rédaction" />
+                      ) : !s.visible ? (
+                        <EyeOffIcon className="size-3.5 text-muted-foreground" aria-label="Masquée du rapport" />
+                      ) : done ? (
+                        <CheckIcon className="size-3.5 text-brand" strokeWidth={3} aria-label="Rédigée" />
+                      ) : null}
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ol>
+        </div>
+      ))}
     </nav>
   );
 }

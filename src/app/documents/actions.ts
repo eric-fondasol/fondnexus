@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { requireUser } from "@/lib/session";
-import { MISSIONS, getMission } from "@/lib/missions";
+import { MISSIONS, getMission, type Mission } from "@/lib/missions";
 import { parseNorms, type NormRef } from "@/lib/norms";
 import { suggestNorms } from "@/lib/ai/norms";
 import { describeAIError } from "@/lib/ai/client";
@@ -32,7 +32,12 @@ export async function createReport(missionKey: string) {
       title: "Nouveau rapport",
       missionType: mission.key,
       sections: {
-        create: mission.sections.map((s, position) => ({ key: s.key, title: s.title, position })),
+        create: mission.sections.map((s, position) => ({
+          key: s.key,
+          title: s.title,
+          position,
+          visible: shownByDefault(mission, s.key),
+        })),
       },
     },
   });
@@ -95,49 +100,38 @@ export async function reorderSections(documentId: string, orderedIds: string[]) 
   ]);
 }
 
-/**
- * Change la mission : la structure du rapport devient celle de la nouvelle mission.
- * Les sections communes (même clé) gardent leur contenu ; les autres sont supprimées.
- * Renvoie les sections mises à jour.
- */
-export async function changeMission(documentId: string, missionKey: string) {
-  const doc = await getOwnedDocument(documentId);
-  if (!MISSIONS.some((m) => m.key === missionKey)) throw new Error("Mission inconnue.");
-  const mission = getMission(missionKey);
-  const existing = new Map(doc.sections.map((s) => [s.key, s]));
-  const keep = new Set(mission.sections.map((s) => s.key));
-  const templates = new Map(mission.sections.map((s) => [s.key, s]));
-
-  await db.$transaction([
-    db.section.deleteMany({ where: { documentId, key: { notIn: [...keep] } } }),
-    ...mergeSectionOrder(
-      doc.sections.map((s) => s.key),
-      mission.sections.map((s) => s.key),
-    ).map((key, position) =>
-      existing.has(key)
-        ? db.section.update({ where: { id: existing.get(key)!.id }, data: { title: templates.get(key)!.title, position } })
-        : db.section.create({ data: { documentId, key, title: templates.get(key)!.title, position } }),
-    ),
-    db.document.update({ where: { id: documentId }, data: { missionType: mission.key } }),
-  ]);
-
-  return db.section.findMany({ where: { documentId }, orderBy: { position: "asc" } });
+/** Les sections des chapitres facultatifs (ex. une solution de fondation) sont créées masquées. */
+function shownByDefault(mission: Mission, sectionKey: string): boolean {
+  const chapter = mission.sections.find((s) => s.key === sectionKey)?.chapter;
+  return !mission.chapters?.find((c) => c.key === chapter)?.optional;
 }
 
 /**
- * Ordre des sections après un changement de mission : les sections conservées gardent l'ordre
- * choisi par l'utilisateur ; chaque nouvelle section se place juste après celle qui la précède
- * dans le modèle de la mission (en tête s'il n'y en a pas).
+ * Met un rapport existant à la structure actuelle de sa mission, sans rien supprimer :
+ * les sections manquantes sont ajoutées (masquées si leur chapitre est facultatif), dans l'ordre du modèle ;
+ * les sections qui n'y figurent plus restent, à la fin, avec leur contenu.
  */
-function mergeSectionOrder(currentKeys: string[], templateKeys: string[]): string[] {
-  const template = new Set(templateKeys);
-  const order = currentKeys.filter((key) => template.has(key));
-  templateKeys.forEach((key, i) => {
-    if (order.includes(key)) return;
-    const previous = templateKeys.slice(0, i).findLast((k) => order.includes(k));
-    order.splice(previous ? order.indexOf(previous) + 1 : 0, 0, key);
-  });
-  return order;
+export async function syncStructure(documentId: string) {
+  const doc = await getOwnedDocument(documentId);
+  const mission = getMission(doc.missionType);
+  const existing = new Map(doc.sections.map((s) => [s.key, s]));
+  const templateKeys = new Set(mission.sections.map((s) => s.key));
+  const leftovers = doc.sections.filter((s) => !templateKeys.has(s.key));
+
+  await db.$transaction([
+    ...mission.sections.map((t, position) =>
+      existing.has(t.key)
+        ? db.section.update({ where: { id: existing.get(t.key)!.id }, data: { title: t.title, position } })
+        : db.section.create({
+            data: { documentId, key: t.key, title: t.title, position, visible: shownByDefault(mission, t.key) },
+          }),
+    ),
+    ...leftovers.map((s, i) =>
+      db.section.update({ where: { id: s.id }, data: { position: mission.sections.length + i } }),
+    ),
+  ]);
+
+  return db.section.findMany({ where: { documentId }, orderBy: { position: "asc" } });
 }
 
 /** Normes proposées par l'IA, ajoutées à la sélection actuelle (rien n'est retiré). */

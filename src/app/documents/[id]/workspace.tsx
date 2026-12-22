@@ -18,7 +18,7 @@ import { cn } from "@/lib/utils";
 import { getMission } from "@/lib/missions";
 import type { NormRef } from "@/lib/norms";
 import { buildReportHeaderMarkdown } from "@/lib/report";
-import { changeMission, clearSectionChat, reorderSections, updateDocument, updateSection } from "../actions";
+import { clearSectionChat, reorderSections, syncStructure, updateDocument, updateSection } from "../actions";
 import { useAutosave, type SaveStatus } from "./use-autosave";
 import { toSectionState, type SectionState } from "./section-state";
 import { usePanelPref, usePanelWidth } from "./use-panel-pref";
@@ -205,13 +205,16 @@ export function Workspace({ documentId, initial }: { documentId: string; initial
     }
   };
 
-  /** Crée les sections du type de document (rapport sans structure). */
+  /**
+   * Crée les sections du type de document (rapport sans structure), ou ajoute celles qui manquent
+   * à un rapport créé avec une ancienne structure (rien n'est supprimé).
+   */
   const initStructure = async () => {
     if (structureBusy) return;
     setStructureBusy(true);
     try {
       await autosave.flush();
-      const updated = await changeMission(documentId, mission.key);
+      const updated = await syncStructure(documentId);
       setSections(updated.map(toSectionState));
     } finally {
       setStructureBusy(false);
@@ -568,7 +571,7 @@ export function Workspace({ documentId, initial }: { documentId: string; initial
           <PreviewPanel
             headerMarkdown={headerMarkdown}
             sections={visibleSections}
-            missionLabel={mission.label}
+            mission={mission}
             onReorder={reorderVisible}
             onCollapse={() => setPreviewPref("closed")}
           />

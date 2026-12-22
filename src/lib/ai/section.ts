@@ -22,7 +22,7 @@ export type SectionDraftInput = {
   otherSections: { title: string; content: string }[];
 };
 
-const FORMAT = `Format de sortie : uniquement le texte de la section, en Markdown, sans répéter son titre (il est ajouté automatiquement). Tu peux utiliser des sous-titres de niveau ###, des listes et des tableaux quand ils aident la lecture. Style : professionnel, précis et sobre, celui d'un rapport d'ingénierie ; développe les raisonnements plutôt que d'aligner des listes. Cite les normes retenues quand elles fondent une exigence ou une méthode. Pas de préambule ni de commentaire avant ou après le texte.`;
+const FORMAT = `Format de sortie : uniquement le texte de la section, en Markdown, sans répéter son titre (il est ajouté automatiquement). Tu peux utiliser des sous-titres de niveau ###, des listes et des tableaux quand ils aident la lecture ; quand le contenu attendu donne un plan (« Plan : ### … »), reprends ces sous-titres ###, dans cet ordre, et omets ceux qui ne s'appliquent pas au projet. N'invente aucun résultat d'essai, mesure ou valeur : s'il manque une donnée, signale-la entre crochets, par exemple [à compléter : niveau d'eau relevé]. Style : professionnel, précis et sobre, celui d'un rapport d'ingénierie ; développe les raisonnements plutôt que d'aligner des listes. Cite les normes retenues quand elles fondent une exigence ou une méthode. Pas de préambule ni de commentaire avant ou après le texte.`;
 
 export async function* streamSection(input: SectionDraftInput): AsyncGenerator<string> {
   const norms = input.norms.length ? input.norms.map((n) => `- ${n.code} : ${n.title}`).join("\n") : "(aucune)";

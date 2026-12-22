@@ -4,10 +4,10 @@ import type { ConnectionSettings } from "@microsoft/agents-copilotstudio-client"
 import { AIUserFacingError } from "@/lib/ai/client";
 
 /**
- * Agent Copilot Studio « Fondgenius » (AI_PROVIDER="copilotstudio").
+ * Agent Copilot Studio de CYRANO (nom dans Copilot Studio : « Fondgenius ») (AI_PROVIDER="copilotstudio").
  *
  * Authentification d'application (client credentials) : l'application Entra
- * « fondgenius » doit avoir la permission d'application
+ * « fondgenius » (inscription Entra de CYRANO) doit avoir la permission d'application
  * Power Platform API › CopilotStudio.Copilots.Invoke, avec consentement administrateur.
  * Par défaut on réutilise l'inscription de la connexion utilisateur (AUTH_MICROSOFT_ENTRA_ID_*).
  *
