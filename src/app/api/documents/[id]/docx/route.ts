@@ -66,7 +66,7 @@ async function render(
     return new Response(new OfficeUnavailableError().message, { status: 503, headers: { "X-Office": "missing" } });
   }
   try {
-    const docx = await renderReportDocx({ mission, ...input });
+    const docx = await renderReportDocx({ mission, ...input, forPreview: format === "pdf" });
     const file = format === "pdf" ? await docxToPdf(docx) : docx;
     const filename = `${(input.title || "Rapport").replace(/[\\/:*?"<>|]+/g, " ").trim().slice(0, 120)}.${format}`;
     return new Response(new Uint8Array(file), {

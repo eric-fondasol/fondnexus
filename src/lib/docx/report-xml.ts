@@ -4,6 +4,7 @@ import { gfm } from "micromark-extension-gfm";
 import type { PhrasingContent, RootContent, Table } from "mdast";
 import type { Mission } from "@/lib/missions";
 import { groupSections } from "@/lib/report-structure";
+import { END_ANCHOR, sectionAnchor } from "@/lib/docx/anchors";
 
 /**
  * Corps et sommaire du rapport en WordprocessingML, aux styles de la charte graphique Fondasol
@@ -163,6 +164,13 @@ export function markdownToXml(markdown: string): string {
   return blocks(tree.children);
 }
 
+/** Signet vide placé au début du premier paragraphe du XML donné (dans la première cellule pour un tableau). */
+function withBookmark(xml: string, name: string, id: number): string {
+  const mark = `<w:bookmarkStart w:id="${id}" w:name="${name}"/><w:bookmarkEnd w:id="${id}"/>`;
+  const at = xml.indexOf("</w:pPr>");
+  return at < 0 ? xml : xml.slice(0, at + 8) + mark + xml.slice(at + 8);
+}
+
 const PAGE_BREAK = paragraph(STYLE.text, '<w:r><w:br w:type="page"/></w:r>');
 
 /**
@@ -174,26 +182,36 @@ export function buildReportXml(sections: DocxSection[], mission: Mission, chapte
   const body: string[] = [];
   const toc: string[] = [];
   let drawingId = 9000;
+  let bookmarkId = 900_000; // au-delà de ceux de la trame
 
   for (const group of groups) {
     if (group.chapter && !group.letter) continue; // chapitre entièrement masqué
     if (group.chapter && group.letter) {
       // Saut de page avant chaque chapitre, sauf le premier (le sommaire se termine déjà par un saut de page).
       if (body.length) body.push(PAGE_BREAK);
-      body.push(chapterModel.replace("@@TITRE@@", escapeXml(group.chapter.title)).replace("@@ID@@", String(++drawingId)));
+      const heading = chapterModel.replace("@@TITRE@@", escapeXml(group.chapter.title)).replace("@@ID@@", String(++drawingId));
+      const first = group.sections.find((s) => s.number)?.section.id;
+      body.push(first ? withBookmark(heading, sectionAnchor("k", first), ++bookmarkId) : heading);
       toc.push(paragraph(STYLE.toc1, run(`${group.letter}.`) + "<w:r><w:tab/></w:r>" + run(group.chapter.title)));
     }
     for (const { section, number } of group.sections) {
       if (!number) continue;
-      body.push(paragraph(group.chapter ? STYLE.section : STYLE.chapter, run(section.title)));
+      body.push(withBookmark(paragraph(group.chapter ? STYLE.section : STYLE.chapter, run(section.title)), sectionAnchor("h", section.id), ++bookmarkId));
       const content = section.content.trim();
-      body.push(content ? markdownToXml(content) : paragraph(STYLE.text, run("Section à rédiger.", { italic: true, color: "8A8A8A" })));
+      const xml = content ? markdownToXml(content) : "";
+      body.push(
+        withBookmark(
+          xml.includes("</w:pPr>") ? xml : xml + paragraph(STYLE.text, run("Section à rédiger.", { italic: true, color: "8A8A8A" })),
+          sectionAnchor("c", section.id),
+          ++bookmarkId,
+        ),
+      );
       toc.push(paragraph(group.chapter ? STYLE.toc2 : STYLE.toc1, run(`${number}.`) + "<w:r><w:tab/></w:r>" + run(section.title)));
     }
   }
 
   // Les annexes de la trame commencent sur une nouvelle page.
-  body.push(PAGE_BREAK);
+  body.push(withBookmark(PAGE_BREAK, END_ANCHOR, ++bookmarkId));
   return {
     body: body.length > 1 ? body.join("") : paragraph(STYLE.text, run("Aucune section affichée.", { italic: true, color: "8A8A8A" })) + PAGE_BREAK,
     toc: toc.join("") || paragraph(STYLE.toc1, ""),

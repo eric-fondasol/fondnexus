@@ -113,7 +113,9 @@ def convert(data: bytes) -> bytes:
                 index = indexes.getByIndex(i)
                 fit_levels(index)
                 index.update()
-            doc.storeToURL(target.as_uri(), (prop("FilterName", "writer_pdf_Export"),))
+            # Signets Word → destinations nommées du PDF : l'aperçu y retrouve la position de chaque section.
+            options = uno.Any("[]com.sun.star.beans.PropertyValue", (prop("ExportBookmarksToPDFDestination", True),))
+            uno.invoke(doc, "storeToURL", (target.as_uri(), (prop("FilterName", "writer_pdf_Export"), prop("FilterData", options))))
         finally:
             doc.close(True)
         return target.read_bytes()
