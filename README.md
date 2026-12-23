@@ -46,6 +46,28 @@ Créer une inscription d'application dans le tenant du groupe :
 Pour développer sans Foundry : `AI_PROVIDER="anthropic"` et une clé API Claude
 (ou `ant auth login`).
 
+### Rapport Word (aperçu et export)
+
+L'aperçu Word et le téléchargement remplissent la trame Fondasol de la mission (`templates/g2-avp.docx`)
+avec Python et docxtpl. Sur le serveur (Windows), une fois :
+
+```powershell
+cd C:\apps\fondnexus
+python -m venv .venv
+.venv\Scripts\pip install -r scripts\docx\requirements.txt
+```
+
+CYRANO utilise `.venv` s'il existe (sinon `python`, ou la variable `PYTHON_BIN`).
+
+L'aperçu fidèle (page de garde, objets flottants, vraie pagination, sommaire avec numéros de page) est un
+PDF produit par LibreOffice, gardé ouvert par `scripts/docx/office_server.py` et démarré au premier aperçu :
+installer LibreOffice sur le serveur (emplacement par défaut `C:\Program Files\LibreOffice`, sinon
+`LIBREOFFICE_PROGRAM` = son dossier `program`). LibreOffice met en page avec les polices du serveur :
+y installer celles de la charte (Gill Sans MT) pour un rendu identique à Word. Sans LibreOffice,
+l'aperçu est approché (rendu dans le navigateur).
+Quand les métiers modifient la trame, la préparer de nouveau :
+`.venv\Scripts\python scripts\docx\prepare_template.py <trame Fondasol .docx> templates\g2-avp.docx`.
+
 ## Organisation du code
 
 | Chemin | Rôle |
@@ -57,6 +79,7 @@ Pour développer sans Foundry : `AI_PROVIDER="anthropic"` et une clé API Claude
 | `src/app/documents/actions.ts` | Actions serveur : création, réponses, tours de questions, sauvegarde |
 | `src/app/api/documents/[id]/draft/route.ts` | Endpoint de rédaction en streaming |
 | `src/auth.ts`, `src/proxy.ts` | Connexion Entra ID et protection de toutes les pages |
+| `src/lib/docx/`, `scripts/docx/`, `templates/` | Rapport Word : trame Fondasol remplie (docxtpl), aperçu dans le volet de droite |
 | `prisma/schema.prisma` | Modèle de données |
 
 ## Feuille de route

@@ -1,0 +1,5 @@
+# Rendu des rapports Word (scripts/docx/render.py). Installation :
+#   python -m venv .venv
+#   .venv\Scripts\pip install -r scripts/docx/requirements.txt     (Windows)
+#   .venv/bin/pip install -r scripts/docx/requirements.txt         (Linux)
+docxtpl==0.20.2

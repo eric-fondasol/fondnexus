@@ -19,6 +19,7 @@ export const G2_AVP: Mission = {
   name: "Étude géotechnique de conception – Phase avant-projet",
   stage: "Étape 2 – Étude géotechnique de conception",
   summary: "Modèle géotechnique, hypothèses et prédimensionnement des ouvrages géotechniques.",
+  docxTemplate: "g2-avp.docx",
   ...chaptered([
     {
       key: "presentation",

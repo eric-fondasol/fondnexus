@@ -34,6 +34,8 @@ export type Mission = {
   chapters?: ChapterTemplate[];
   /** Toutes les sections, dans l'ordre ; avec des chapitres, celles d'un même chapitre se suivent. */
   sections: SectionTemplate[];
+  /** Trame Word Fondasol de la mission (fichier de templates/), pour l'aperçu Word et l'export. */
+  docxTemplate?: string;
 };
 
 

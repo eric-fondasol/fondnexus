@@ -569,6 +569,8 @@ export function Workspace({ documentId, initial }: { documentId: string; initial
         </div>
         <div className={cn("h-full overflow-y-auto", previewPanelClass)}>
           <PreviewPanel
+            documentId={documentId}
+            title={title}
             headerMarkdown={headerMarkdown}
             sections={visibleSections}
             mission={mission}
